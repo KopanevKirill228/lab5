@@ -12,6 +12,7 @@ class RouteStrategy {
 public:
     virtual ~RouteStrategy() = default;
 
+    // Returned pointer is owned by caller.
     virtual LazySequence<Point3D>* BuildRoute(
         const World3D& world,
         const Point3D& start,

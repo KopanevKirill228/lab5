@@ -14,6 +14,7 @@
 #include "autopilot3d/SphericalObservation.h"
 #include "autopilot3d/SphericalProjector.h"
 #include "common/lib/ArraySequence.h"
+#include "common/lib/MapReduce.h"
 #include "common/lazy/LazySequence.h"
 #include "common/streams/SequenceReadOnlyStream.h"
 
@@ -108,6 +109,69 @@ static bool EventRouteHasPoint(
     }
 
     return false;
+}
+
+
+static int MapMoveEventToInt(const AutopilotEvent& event) {
+    if (event.type == AutopilotEventType::Move) {
+        return 1;
+    }
+
+    return 0;
+}
+
+
+static int SumIntReducer(const int& current, const int& value) {
+    return current + value;
+}
+
+
+static Sequence<int>* CreateIntSequence() {
+    return new MutableArraySequence<int>();
+}
+
+
+static void CallMapNullSource() {
+    Sequence<int>* result = Map<AutopilotEvent, int>(
+        nullptr,
+        MapMoveEventToInt,
+        CreateIntSequence
+    );
+
+    delete result;
+}
+
+
+static void CallMapNullMapper(const Sequence<AutopilotEvent>* source) {
+    Sequence<int>* result = Map<AutopilotEvent, int>(
+        source,
+        nullptr,
+        CreateIntSequence
+    );
+
+    delete result;
+}
+
+
+static void CallReduceNullSource() {
+    int result = Reduce<int, int>(
+        nullptr,
+        SumIntReducer,
+        0
+    );
+
+    CHECK("unreachable reduce result", result == 0);
+}
+
+
+static void CallReduceNullReducer(const Sequence<int>* source) {
+    int result = Reduce<int, int>(
+        source,
+        nullptr,
+        0
+    );
+
+    CHECK("unreachable reduce result", result == 0);
 }
 
 
@@ -477,6 +541,46 @@ void test_AutopilotStatistics() {
 }
 
 
+void test_MapReduceMoveEvents() {
+    SUITE("MapReduce MOVE events");
+
+    AutopilotEvent eventsData[] = {
+        AutopilotEvent(AutopilotEventType::Start, Point3D(0, 0, 0), 0.0, ""),
+        AutopilotEvent(AutopilotEventType::Move, Point3D(1, 0, 0), 0.0, ""),
+        AutopilotEvent(AutopilotEventType::Move, Point3D(2, 0, 0), 0.0, ""),
+        AutopilotEvent(AutopilotEventType::Replan, Point3D(), 0.0, ""),
+        AutopilotEvent(AutopilotEventType::Move, Point3D(2, 1, 0), 0.0, ""),
+        AutopilotEvent(AutopilotEventType::Arrived, Point3D(2, 1, 0), 0.0, ""),
+        AutopilotEvent(AutopilotEventType::End, Point3D(), 0.0, "")
+    };
+
+    MutableArraySequence<AutopilotEvent> events(eventsData, 7);
+    Sequence<int>* mapped = nullptr;
+
+    try {
+        mapped = Map<AutopilotEvent, int>(
+            &events,
+            MapMoveEventToInt,
+            CreateIntSequence
+        );
+
+        int moveCount = Reduce<int, int>(mapped, SumIntReducer, 0);
+
+        CHECK("move count by map-reduce", moveCount == 3);
+        CHECK_THROWS("Map null source throws", CallMapNullSource());
+        CHECK_THROWS("Map null mapper throws", CallMapNullMapper(&events));
+        CHECK_THROWS("Reduce null source throws", CallReduceNullSource());
+        CHECK_THROWS("Reduce null reducer throws", CallReduceNullReducer(mapped));
+
+        delete mapped;
+    }
+    catch (...) {
+        delete mapped;
+        throw;
+    }
+}
+
+
 void test_SphericalProjectorAzimuthZero() {
     SUITE("OBSERVE to SphericalProjector azimuth 0");
 
@@ -696,6 +800,7 @@ void run_all_tests() {
     test_ParseUnknownCommandThrows();
     test_ParseIncompleteLineThrows();
     test_AutopilotStatistics();
+    test_MapReduceMoveEvents();
     test_SphericalProjectorAzimuthZero();
     test_SphericalProjectorAzimuthNinety();
     test_SphericalProjectorElevationNinety();

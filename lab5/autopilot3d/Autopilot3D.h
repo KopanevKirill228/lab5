@@ -18,6 +18,7 @@ private:
     World3D world_;
     Point3D start_;
     Point3D target_;
+    // Route strategy is not owned by Autopilot3D.
     RouteStrategy* strategy_;
 
 public:
@@ -28,10 +29,13 @@ public:
         RouteStrategy* strategy
     );
 
+    // Returned pointer is owned by caller.
     LazySequence<Point3D>* BuildRoute() const;
 
+    // Returned pointer is owned by caller.
     Sequence<AutopilotEvent>* Simulate() const;
 
+    // Returned pointer is owned by caller.
     Sequence<AutopilotEvent>* SimulateWithDynamicObstacle(
         const Point3D& obstacle,
         int appearAfterMoves

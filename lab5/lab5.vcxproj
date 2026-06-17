@@ -176,6 +176,7 @@
     <ClInclude Include="common\lib\DynamicArray.h" />
     <ClInclude Include="common\lib\DynamicArray.tpp" />
     <ClInclude Include="common\lib\IEnumerator.h" />
+    <ClInclude Include="common\lib\MapReduce.h" />
     <ClInclude Include="common\lib\Sequence.h" />
     <ClInclude Include="common\streams\ReadOnlyStream.h" />
     <ClInclude Include="common\streams\SequenceReadOnlyStream.h" />

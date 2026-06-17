@@ -18,6 +18,7 @@
 #include "autopilot3d/SphericalProjector.h"
 #include "autopilot3d/World3D.h"
 #include "common/lib/ArraySequence.h"
+#include "common/lib/MapReduce.h"
 #include "common/lazy/LazySequence.h"
 #include "common/lib/Sequence.h"
 #include "common/streams/SequenceReadOnlyStream.h"
@@ -240,6 +241,25 @@ static AutopilotStatistics BuildStatistics(
 }
 
 
+static int MapMoveEventToInt(const AutopilotEvent& event) {
+    if (event.type == AutopilotEventType::Move) {
+        return 1;
+    }
+
+    return 0;
+}
+
+
+static int SumIntReducer(const int& current, const int& value) {
+    return current + value;
+}
+
+
+static Sequence<int>* CreateIntSequence() {
+    return new MutableArraySequence<int>();
+}
+
+
 static void PrintStatistics(const AutopilotStatistics& statistics) {
     PrintTitle("Statistics");
 
@@ -392,6 +412,43 @@ static void RunObserveDemo() {
 }
 
 
+static void RunMapReduceDemo() {
+    PrintTitle("MapReduce demo: count MOVE events");
+
+    AutopilotEvent eventsData[] = {
+        AutopilotEvent(AutopilotEventType::Start, Point3D(0, 0, 0), 0.0, ""),
+        AutopilotEvent(AutopilotEventType::Move, Point3D(1, 0, 0), 0.0, ""),
+        AutopilotEvent(AutopilotEventType::Move, Point3D(2, 0, 0), 0.0, ""),
+        AutopilotEvent(AutopilotEventType::Replan, Point3D(), 0.0, ""),
+        AutopilotEvent(AutopilotEventType::Move, Point3D(2, 1, 0), 0.0, ""),
+        AutopilotEvent(AutopilotEventType::Arrived, Point3D(2, 1, 0), 0.0, ""),
+        AutopilotEvent(AutopilotEventType::End, Point3D(), 0.0, "")
+    };
+
+    MutableArraySequence<AutopilotEvent> events(eventsData, 7);
+    Sequence<int>* mapped = nullptr;
+
+    try {
+        mapped = Map<AutopilotEvent, int>(
+            &events,
+            MapMoveEventToInt,
+            CreateIntSequence
+        );
+
+        int moveCount = Reduce<int, int>(mapped, SumIntReducer, 0);
+
+        PrintEvents(events);
+        std::cout << "  MOVE events counted by MapReduce: " << moveCount << "\n";
+
+        delete mapped;
+    }
+    catch (...) {
+        delete mapped;
+        throw;
+    }
+}
+
+
 static void RunManual() {
     PrintTitle("Manual mode");
 
@@ -472,6 +529,7 @@ int main() {
         std::cout << "  2. Automatic demo\n";
         std::cout << "  3. Read autopilot events from stream and show statistics\n";
         std::cout << "  4. OBSERVE projection demo\n";
+        std::cout << "  5. MapReduce demo: count MOVE events\n";
         std::cout << "  0. Exit\n";
 
         int choice = ReadIntWithPrompt("Choice: ");
@@ -493,6 +551,9 @@ int main() {
             }
             else if (choice == 4) {
                 RunObserveDemo();
+            }
+            else if (choice == 5) {
+                RunMapReduceDemo();
             }
             else {
                 std::cout << "  [ERR] Unknown menu item.\n";

@@ -170,6 +170,9 @@
     <ClInclude Include="common\lib\IEnumerator.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
+    <ClInclude Include="common\lib\MapReduce.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
     <ClInclude Include="common\lib\Sequence.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>

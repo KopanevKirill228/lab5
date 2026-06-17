@@ -10,6 +10,7 @@
 
 class AutopilotEventReadOnlyStream : public ReadOnlyStream<AutopilotEvent> {
 private:
+    // Source stream is not owned by AutopilotEventReadOnlyStream.
     ReadOnlyStream<std::string>* source_;
 
 public:
