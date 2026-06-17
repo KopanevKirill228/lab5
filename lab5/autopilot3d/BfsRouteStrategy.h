@@ -4,6 +4,9 @@
 
 
 class BfsRouteStrategy : public RouteStrategy {
+private:
+    int GetIndex(const World3D& world, const Point3D& point) const;
+
 public:
     LazySequence<Point3D>* BuildRoute(
         const World3D& world,

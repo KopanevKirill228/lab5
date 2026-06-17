@@ -2,7 +2,7 @@
 
 #include "AutopilotEvent.h"
 #include "AutopilotEventParser.h"
-#include "../../../Lab4/Lab4/streams/ReadOnlyStream.h"
+#include "../common/streams/ReadOnlyStream.h"
 
 #include <stdexcept>
 #include <string>

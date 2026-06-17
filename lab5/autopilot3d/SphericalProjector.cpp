@@ -19,23 +19,25 @@ int SphericalProjector::RoundToInt(double value) {
 }
 
 
-Point3D SphericalProjector::Project(
-    const Point3D& origin,
+Point3D SphericalProjector::RestorePoint(
     const SphericalObservation& observation
-) {
-    double azimuth = DegreesToRadians(observation.GetAzimuth());
-    double elevation = DegreesToRadians(observation.GetElevation());
-    double distance = observation.GetDistance();
+) const {
+    double azimuth = DegreesToRadians(observation.GetAzimuthDegrees());
+    double elevation = DegreesToRadians(observation.GetElevationDegrees());
+    int distance = observation.GetDistance();
 
-    double horizontal = distance * std::cos(elevation);
+    double horizontal = static_cast<double>(distance) * std::cos(elevation);
 
     int dx = RoundToInt(horizontal * std::cos(azimuth));
     int dy = RoundToInt(horizontal * std::sin(azimuth));
-    int dz = RoundToInt(distance * std::sin(elevation));
+    int dz = RoundToInt(static_cast<double>(distance) * std::sin(elevation));
 
+    const Point3D& observer = observation.GetObserver();
+
+    // Without distance, spherical direction gives a ray of possible positions, not one exact point.
     return Point3D(
-        origin.GetX() + dx,
-        origin.GetY() + dy,
-        origin.GetZ() + dz
+        observer.GetX() + dx,
+        observer.GetY() + dy,
+        observer.GetZ() + dz
     );
 }

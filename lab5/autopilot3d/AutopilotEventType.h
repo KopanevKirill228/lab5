@@ -4,10 +4,11 @@
 enum class AutopilotEventType {
     Start,
     Move,
-    Obstacle,
     Observe,
-    Rebuild,
-    Finish,
+    Obstacle,
+    Replan,
+    Arrived,
     Error,
+    End,
     Unknown
 };

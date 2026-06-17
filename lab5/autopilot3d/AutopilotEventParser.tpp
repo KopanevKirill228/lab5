@@ -63,29 +63,22 @@ static bool TryParseAutopilotInt(const std::string& text, int& value) {
 }
 
 
-static bool TryParseAutopilotDouble(const std::string& text, double& value) {
-    const char* begin = text.c_str();
-    char* end = nullptr;
+static int ReadAutopilotParserInt(
+    const std::string& line,
+    int& index,
+    const std::string& command,
+    const std::string& name
+) {
+    std::string text = ReadAutopilotParserToken(line, index);
+    int value = 0;
 
-    errno = 0;
-
-    double parsed = std::strtod(begin, &end);
-
-    if (begin == end || errno == ERANGE) {
-        return false;
+    if (!TryParseAutopilotInt(text, value)) {
+        throw std::invalid_argument(
+            "AutopilotEventParser: " + command + " has invalid " + name
+        );
     }
 
-    while (*end != '\0') {
-        if (!IsAutopilotParserSpace(*end)) {
-            return false;
-        }
-
-        ++end;
-    }
-
-    value = parsed;
-
-    return true;
+    return value;
 }
 
 
@@ -94,42 +87,11 @@ static Point3D ReadAutopilotParserPoint(
     int& index,
     const std::string& command
 ) {
-    std::string xText = ReadAutopilotParserToken(line, index);
-    std::string yText = ReadAutopilotParserToken(line, index);
-    std::string zText = ReadAutopilotParserToken(line, index);
-
-    int x = 0;
-    int y = 0;
-    int z = 0;
-
-    if (!TryParseAutopilotInt(xText, x)
-        || !TryParseAutopilotInt(yText, y)
-        || !TryParseAutopilotInt(zText, z)) {
-        throw std::invalid_argument(
-            "AutopilotEventParser: " + command + " requires three integer coordinates"
-        );
-    }
+    int x = ReadAutopilotParserInt(line, index, command, "x");
+    int y = ReadAutopilotParserInt(line, index, command, "y");
+    int z = ReadAutopilotParserInt(line, index, command, "z");
 
     return Point3D(x, y, z);
-}
-
-
-static double ReadAutopilotParserDouble(
-    const std::string& line,
-    int& index,
-    const std::string& command,
-    const std::string& name
-) {
-    std::string text = ReadAutopilotParserToken(line, index);
-    double value = 0.0;
-
-    if (!TryParseAutopilotDouble(text, value)) {
-        throw std::invalid_argument(
-            "AutopilotEventParser: " + command + " has invalid " + name
-        );
-    }
-
-    return value;
 }
 
 
@@ -153,15 +115,7 @@ inline AutopilotEvent AutopilotEventParser::ParseLine(const std::string& line) {
     std::string command = ReadAutopilotParserToken(line, index);
 
     if (command == "") {
-        return AutopilotEvent(
-            AutopilotEventType::Unknown,
-            Point3D(),
-            Point3D(),
-            0.0,
-            0.0,
-            0.0,
-            line
-        );
+        throw std::invalid_argument("AutopilotEventParser: empty line");
     }
 
     if (command == "START") {
@@ -171,9 +125,6 @@ inline AutopilotEvent AutopilotEventParser::ParseLine(const std::string& line) {
         return AutopilotEvent(
             AutopilotEventType::Start,
             position,
-            Point3D(),
-            0.0,
-            0.0,
             0.0,
             ""
         );
@@ -186,75 +137,59 @@ inline AutopilotEvent AutopilotEventParser::ParseLine(const std::string& line) {
         return AutopilotEvent(
             AutopilotEventType::Move,
             position,
-            Point3D(),
-            0.0,
-            0.0,
-            0.0,
-            ""
-        );
-    }
-
-    if (command == "OBSTACLE") {
-        Point3D obstacle = ReadAutopilotParserPoint(line, index, command);
-        CheckAutopilotParserEnd(line, index, command);
-
-        return AutopilotEvent(
-            AutopilotEventType::Obstacle,
-            Point3D(),
-            obstacle,
-            0.0,
-            0.0,
             0.0,
             ""
         );
     }
 
     if (command == "OBSERVE") {
-        double azimuth = ReadAutopilotParserDouble(line, index, command, "azimuth");
-        double elevation = ReadAutopilotParserDouble(line, index, command, "elevation");
-        double distance = ReadAutopilotParserDouble(line, index, command, "distance");
+        int azimuth = ReadAutopilotParserInt(line, index, command, "azimuth");
+        int elevation = ReadAutopilotParserInt(line, index, command, "elevation");
+        int distance = ReadAutopilotParserInt(line, index, command, "distance");
         CheckAutopilotParserEnd(line, index, command);
 
-        if (distance < 0.0) {
+        if (distance < 0) {
             throw std::invalid_argument("AutopilotEventParser: OBSERVE distance is negative");
         }
 
         return AutopilotEvent(
             AutopilotEventType::Observe,
-            Point3D(),
-            Point3D(),
-            azimuth,
-            elevation,
-            distance,
+            Point3D(azimuth, elevation, distance),
+            static_cast<double>(distance),
             ""
         );
     }
 
-    if (command == "REBUILD") {
+    if (command == "OBSTACLE") {
         Point3D position = ReadAutopilotParserPoint(line, index, command);
         CheckAutopilotParserEnd(line, index, command);
 
         return AutopilotEvent(
-            AutopilotEventType::Rebuild,
+            AutopilotEventType::Obstacle,
             position,
-            Point3D(),
-            0.0,
-            0.0,
             0.0,
             ""
         );
     }
 
-    if (command == "FINISH" || command == "END") {
+    if (command == "REPLAN") {
+        CheckAutopilotParserEnd(line, index, command);
+
+        return AutopilotEvent(
+            AutopilotEventType::Replan,
+            Point3D(),
+            0.0,
+            ""
+        );
+    }
+
+    if (command == "ARRIVED") {
         Point3D position = ReadAutopilotParserPoint(line, index, command);
         CheckAutopilotParserEnd(line, index, command);
 
         return AutopilotEvent(
-            AutopilotEventType::Finish,
+            AutopilotEventType::Arrived,
             position,
-            Point3D(),
-            0.0,
-            0.0,
             0.0,
             ""
         );
@@ -263,24 +198,28 @@ inline AutopilotEvent AutopilotEventParser::ParseLine(const std::string& line) {
     if (command == "ERROR") {
         std::string message = ReadAutopilotParserRest(line, index);
 
+        if (message == "") {
+            throw std::invalid_argument("AutopilotEventParser: ERROR requires message");
+        }
+
         return AutopilotEvent(
             AutopilotEventType::Error,
             Point3D(),
-            Point3D(),
-            0.0,
-            0.0,
             0.0,
             message
         );
     }
 
-    return AutopilotEvent(
-        AutopilotEventType::Unknown,
-        Point3D(),
-        Point3D(),
-        0.0,
-        0.0,
-        0.0,
-        line
-    );
+    if (command == "END") {
+        CheckAutopilotParserEnd(line, index, command);
+
+        return AutopilotEvent(
+            AutopilotEventType::End,
+            Point3D(),
+            0.0,
+            ""
+        );
+    }
+
+    throw std::invalid_argument("AutopilotEventParser: unknown command");
 }

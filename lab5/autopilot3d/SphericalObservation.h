@@ -1,39 +1,53 @@
 #pragma once
 
+#include "Point3D.h"
+
 #include <stdexcept>
 
 
 class SphericalObservation {
 private:
-    double azimuth_;
-    double elevation_;
-    double distance_;
+    Point3D observer_;
+    int azimuth_degrees_;
+    int elevation_degrees_;
+    int distance_;
 
 public:
     SphericalObservation()
-        : azimuth_(0.0),
-        elevation_(0.0),
-        distance_(0.0) {
+        : observer_(),
+        azimuth_degrees_(0),
+        elevation_degrees_(0),
+        distance_(0) {
     }
 
-    SphericalObservation(double azimuth, double elevation, double distance)
-        : azimuth_(azimuth),
-        elevation_(elevation),
+    SphericalObservation(
+        const Point3D& observer,
+        int azimuthDegrees,
+        int elevationDegrees,
+        int distance
+    )
+        : observer_(observer),
+        azimuth_degrees_(azimuthDegrees),
+        elevation_degrees_(elevationDegrees),
         distance_(distance) {
-        if (distance_ < 0.0) {
+        if (distance_ < 0) {
             throw std::invalid_argument("SphericalObservation: distance is negative");
         }
     }
 
-    double GetAzimuth() const {
-        return azimuth_;
+    const Point3D& GetObserver() const {
+        return observer_;
     }
 
-    double GetElevation() const {
-        return elevation_;
+    int GetAzimuthDegrees() const {
+        return azimuth_degrees_;
     }
 
-    double GetDistance() const {
+    int GetElevationDegrees() const {
+        return elevation_degrees_;
+    }
+
+    int GetDistance() const {
         return distance_;
     }
 };

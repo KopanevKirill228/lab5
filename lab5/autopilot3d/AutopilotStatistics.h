@@ -6,20 +6,20 @@
 class AutopilotStatistics {
 private:
     int total_events_;
-    int start_events_;
     int move_events_;
-    int obstacle_events_;
     int observe_events_;
-    int rebuild_events_;
-    int finish_events_;
+    int obstacle_events_;
+    int replan_events_;
     int error_events_;
-    int unknown_events_;
 
+    bool is_arrived_;
+    bool has_position_;
     Point3D previous_position_;
-    bool has_previous_position_;
-    int total_distance_;
 
-    void AddMoveDistance(const Point3D& position);
+    int max_height_;
+    int route_length_;
+
+    void AddPosition(const Point3D& position);
 
 public:
     AutopilotStatistics();
@@ -28,13 +28,12 @@ public:
     void Clear();
 
     int GetTotalEvents() const;
-    int GetStartEvents() const;
     int GetMoveEvents() const;
-    int GetObstacleEvents() const;
     int GetObserveEvents() const;
-    int GetRebuildEvents() const;
-    int GetFinishEvents() const;
+    int GetObstacleEvents() const;
+    int GetReplanEvents() const;
     int GetErrorEvents() const;
-    int GetUnknownEvents() const;
-    int GetTotalDistance() const;
+    bool IsArrived() const;
+    int GetMaxHeight() const;
+    int GetRouteLength() const;
 };

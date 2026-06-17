@@ -10,8 +10,5 @@ private:
     static int RoundToInt(double value);
 
 public:
-    static Point3D Project(
-        const Point3D& origin,
-        const SphericalObservation& observation
-    );
+    Point3D RestorePoint(const SphericalObservation& observation) const;
 };
